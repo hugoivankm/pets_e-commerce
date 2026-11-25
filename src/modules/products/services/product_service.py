@@ -33,3 +33,10 @@ class ProductService:
         if result is None:
             raise ProductNotFoundError(f"Product with id {product_id} not found")
         return result
+
+    def list_products(self, limit: int, offset: int) -> list[Product]:
+        if limit < 1 or limit > 100:
+            raise ValueError("Invalid limit: Limit must be between 1 and 100.")
+        if offset < 0:
+            raise ValueError("Invalid offset: Offset must be zero or greater.")
+        return self.repository.list_products(limit=limit, offset=offset)

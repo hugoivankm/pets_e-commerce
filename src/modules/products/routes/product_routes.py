@@ -60,3 +60,30 @@ def create_product() -> tuple[Response, int]:
 
     response = ProductResponse.model_validate(result)
     return jsonify(response.model_dump(mode="json")), 201
+
+
+@product_bp.get("", strict_slashes=False)
+def get_products() -> tuple[Response, int]:
+    session = g.db_session
+    repository = SqlAlchemyProductRepository(session)
+    service = ProductService(repository=repository, session=session)
+
+    limit = request.args.get("limit", 20)
+    offset = request.args.get("offset", 0)
+
+    try:
+        limit = int(limit)
+        offset = int(offset)
+    except ValueError:
+        return ({"error": "Limit and offset must be integers."}), 400
+
+    try:
+        products = service.list_products(limit=limit, offset=offset)
+    except ValueError as ve:
+        return jsonify({"error": f"{ve!s}"}), 400
+
+    validated = []
+    for p in products:
+        validated.append(ProductResponse.model_validate(p).model_dump(mode="json"))
+
+    return jsonify(validated), 200
