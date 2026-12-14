@@ -40,3 +40,31 @@ class ProductService:
         if offset < 0:
             raise ValueError("Invalid offset: Offset must be zero or greater.")
         return self.repository.list_products(limit=limit, offset=offset)
+
+    def update_product(
+        self,
+        product_id: int,
+        *,
+        name: str | None = None,
+        sku: str | None = None,
+        category_id: int | None = None,
+        price: Decimal | None = None,
+    ) -> Product:
+        product = self.get_product(product_id=product_id)
+        try:
+            if name is not None:
+                product.name = name
+            if sku is not None:
+                product.sku = sku
+            if category_id is not None:
+                product.category_id = category_id
+            if price is not None:
+                product.price = price
+
+            self.session.commit()
+
+        except Exception:
+            self.session.rollback()
+            raise
+
+        return product
