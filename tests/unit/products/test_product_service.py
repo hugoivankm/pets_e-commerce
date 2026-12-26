@@ -89,3 +89,57 @@ def test_get_product_raises_when_missing() -> None:
 
     with pytest.raises(ProductNotFoundError):
         _ = service.get_product(1)
+
+
+def test_update_product_changes_only_supplied_fields() -> None:
+    repository = FakeProductRepository()
+    session = MagicMock(spec=Session)
+    service = ProductService(repository=repository, session=session)
+
+    implicit_id = 7
+    p = Product(
+        id=implicit_id,
+        name="Rope toy",
+        sku="ROPE-1",
+        category_id=1,
+        price=Decimal("12.50"),
+    )
+
+    repository.add(p)
+
+    result = service.update_product(implicit_id, price=Decimal("0.00"))
+
+    assert result is p
+    assert p.id == implicit_id
+    assert p.name == "Rope toy"
+    assert p.sku == "ROPE-1"
+    assert p.category_id == 1
+    assert p.price == Decimal("0.00")
+
+    session.commit.assert_called_once()
+    session.rollback.assert_not_called()
+
+
+def test_update_product_rolls_back_when_commit_fails() -> None:
+    repository = FakeProductRepository()
+    session = MagicMock(spec=Session)
+    service = ProductService(repository=repository, session=session)
+
+    p = Product(
+        id=6,
+        name="New toy",
+        sku="new-1",
+        category_id=1,
+        price=Decimal("12.50"),
+    )
+
+    repository.add(p)
+
+    session.commit.side_effect = SQLAlchemyError()
+
+    with pytest.raises(SQLAlchemyError):
+        session.commit.side_effect
+        service.update_product(product_id=6, price=Decimal("10.00"))
+
+    session.commit.assert_called_once()
+    session.rollback.assert_called_once()

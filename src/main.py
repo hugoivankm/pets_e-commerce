@@ -7,6 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from werkzeug.exceptions import BadRequest, UnsupportedMediaType
 
+from src.modules.products.routes.category_routes import category_bp
 from src.modules.products.routes.product_routes import product_bp
 
 
@@ -26,7 +27,9 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     app.extensions["db_engine"] = engine
     app.extensions["db_session_factory"] = session_factory
 
+    # Blueprint registrations
     app.register_blueprint(product_bp, url_prefix="/products")
+    app.register_blueprint(category_bp, url_prefix="/categories")
 
     @app.get("/liveness")
     def liveness():

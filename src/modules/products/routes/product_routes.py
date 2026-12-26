@@ -8,6 +8,7 @@ from src.modules.products.repositories.product_repo import (
 from src.modules.products.schemas.product_schemas import (
     ProductCreateRequest,
     ProductResponse,
+    ProductUpdateRequest,
 )
 from src.modules.products.services.product_service import (
     ProductNotFoundError,
@@ -87,3 +88,31 @@ def get_products() -> tuple[Response, int]:
         validated.append(ProductResponse.model_validate(p).model_dump(mode="json"))
 
     return jsonify(validated), 200
+
+
+@product_bp.patch("/<int:product_id>", strict_slashes=False)
+def patch_product(product_id: int) -> tuple[Response, int]:
+    session = g.db_session
+    repository = SqlAlchemyProductRepository(session)
+    service = ProductService(repository=repository, session=session)
+
+    try:
+        body = request.get_json()
+        payload = ProductUpdateRequest.model_validate(body)
+    except ValidationError as ve:
+        return jsonify({"error": str(ve)}), 400
+
+    try:
+        changes = payload.model_dump(exclude_unset=True)
+        product = service.update_product(product_id, **changes)
+    except ProductNotFoundError:
+        return jsonify({"error": "product not found"}), 404
+    except IntegrityError:
+        return jsonify({"error": "invalid data"}), 400
+    except DataError:
+        return jsonify({"error": "invalid data"}), 400
+    except OperationalError:
+        return jsonify({"error": "something went wrong"}), 500
+
+    result = ProductResponse.model_validate(product).model_dump(mode="json")
+    return jsonify(result), 200
